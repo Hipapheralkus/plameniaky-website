@@ -36,8 +36,49 @@ const ONas = () => {
 
   // 🔹 DONORI
   const donors = [
-    {
+   {
       id: 1,
+      name: 'Interreg SK-CZ: Fond malých projektov',
+      description:(
+        <>
+        Podpora projektu {' '}
+         <a
+        href="https://plameniaky.sk/cirkus-spaja-svety"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Cirkus spája svety
+        </a>: Medzinárodná mládežnícka výmena v rokoch 2026 - 2027
+        </>
+      ),
+      
+      logo: '/images/logo/int_vyska.png',
+      url: 'https://www.sk-cz.eu/'
+    },
+     {
+      id: 2,
+      name: 'Nadácia E.SK',
+      description: 'Bezchybné melódie v rokoch 2026 - 2027',
+      logo: '/images/logo/esk.png',
+      url: 'https://nadaciaesk.sk/'
+    },
+        {
+      id: 3,
+      name: 'Mesto Dolný Kubín',
+      description: 'Podpora našej činnosti v roku 2026',
+      logo: '/images/mesto_dk3.webp',
+      url: 'https://www.dolnykubin.sk/'
+    },
+  
+    {
+      id: 4,
+      name: 'Fond na podporu umenia',
+      description: 'Podpora letného tábora 2025',
+      logo: '/images/fpu.webp',
+      url: 'https://www.fpu.sk/'
+    },
+   {
+      id: 5,
       name: 'Medzinárodný vyšehradský fond',
       description: (
         
@@ -54,20 +95,6 @@ const ONas = () => {
       ),
       logo: '/images/visegrad2.webp',
       url: 'https://www.visegradfund.org/'
-    },
-    {
-      id: 2,
-      name: 'Fond na podporu umenia',
-      description: 'Podpora letného tábora 2025',
-      logo: '/images/fpu.webp',
-      url: 'https://www.fpu.sk/'
-    },
-    {
-      id: 3,
-      name: 'Mesto Dolný Kubín',
-      description: 'Podpora našej činnosti v roku 2025',
-      logo: '/images/mesto_dk3.webp',
-      url: 'https://www.dolnykubin.sk/'
     },
 
   ];
