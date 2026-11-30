@@ -43,7 +43,7 @@ const Tabor = () => {
     {
       id: 2,
       name: 'Suzanne Verschueren',
-      position: 'Trénerka z partnerského Cirkuskusu',
+      position: 'Vedúca tábora',
       photo: '/images/suzanne.jpg',
       bio: 'Suzanne je certifikovaná cirkusová inštruktorka pochádzajúca z Belgicka. V poslednej dobe prichádza na chuť aj vystupovaniu, vo voľnom čase rada balansuje. Veľkú radosť jej robí aj hľadanie nových spôsobov, ako kreatívne pristupovať k rôznym cirkusovým disciplínam. Okrem kurzu balansovania pre Cirkuskus vedie od roku 2020 organizáciu festivalu Svetový deň cirkusu.',
        social: [

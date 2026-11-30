@@ -12,7 +12,7 @@ const ONas = () => {
     {
       id: 1,
       name: 'Janko Šimko',
-      position: 'Zakladateľ a hlavný lektor',
+      position: 'Zakladateľ a lektor',
       photo: '/images/janko_1.webp',
       bio: 'Janko je dušou Plameniakov. S rokmi skúseností v hudbe, cirkusovom umení a pedagogike vedie väčšinu kurzov a vystúpení. Hudbe sa venuje od 7 rokov a aktuálne študuje ročný kurz muzikoterapie v Ostrave. Zároveň pôsobil ako lektor v najväčšej cirkusovej škole v Austrálii a svoje nadobudnuté skúsenosti teraz pretavuje do organizovania a učenia mnohých podujatí naprieč Slovenskom. V minulom roku bol menovaný aj za ambasádora Česko-Slovenskej skupiny pre mladý a sociálny cirkus Cirkonet.',
       social: [
@@ -21,7 +21,7 @@ const ONas = () => {
         { icon: 'facebook', url: 'https://www.facebook.com/Janko.Showman' }
       ]
     },
-    {
+    /*{
       id: 2,
       name: 'Vsevolod Petrov',
       position: 'Lektor nového cirkusu a klaun',
@@ -29,6 +29,17 @@ const ONas = () => {
       bio: 'Slovensko-ukrajinský cirkusový umelec, klaun, mím, hudobník aj technicky smerovaný chlap. Člen Asociácie profesionálnych mímov Slovenska a slovenského Cirkonetu, od roku 2023 pôsobí ako lektor na cirkusovom krúžku v Dolnom Kubine. Od malička sa pohybuje v umení a má za sebou veľa rôznych umeleckých festivalov a podujatí. Je žiakom slovenského míma Miroslava Kasprzyka, Theatru DEREVO a ďalších.',
       social: [
         { icon: 'instagram', url: 'https://www.instagram.com/vesel0v0d' }
+      ]
+    },*/
+    {
+      id: 3,
+      name: 'Suzanne Verschueren',
+      position: 'Lektorka',
+      photo: '/images/suzanne.jpg',
+      bio: 'Suzanne je certifikovaná cirkusová inštruktorka pochádzajúca z Belgicka. V poslednej dobe prichádza na chuť aj vystupovaniu, vo voľnom čase rada balansuje. Veľkú radosť jej robí aj hľadanie nových spôsobov, ako kreatívne pristupovať k rôznym cirkusovým disciplínam. Okrem kurzu balansovania pre Cirkuskus vedie od roku 2020 organizáciu festivalu Svetový deň cirkusu.',
+      social: [
+        { icon: 'instagram', url: 'https://www.instagram.com/suzy_projects' },
+
       ]
     },
 
@@ -102,11 +113,7 @@ const ONas = () => {
   // 🔹 PARTNERI
   const partners = [
     
-    /*{
-      id: 1,   
-      logo: '/images/logo/edukos_logo.webp',
-      url: 'https://www.edukos.sk/'
-    },*/
+
     {
       id: 2,   
       logo: '/images/ckk.webp',
@@ -126,7 +133,12 @@ const ONas = () => {
       id: 5,   
       logo: '/images/logo/divadelny_svet_logo.webp',
       url: 'https://www.divadelnysvet.com/'
-    }
+    },
+        {
+      id: 1,   
+      logo: '/images/logo/edukos_logo.webp',
+      url: 'https://www.edukos.sk/'
+    },
   ];
 
   return (
