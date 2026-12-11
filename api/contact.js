@@ -1,9 +1,62 @@
+// @ts-check
 // api/contact.js - Optimized Vercel Serverless Function with timeout handling
+//
+// Stays plain JavaScript on purpose: Vercel serves it as-is. Types are checked
+// from the JSDoc below by `tsc -b` (tsconfig.api.json).
 import nodemailer from 'nodemailer';
+
+/** @typedef {import('../src/types/contact.ts').ContactRequestBody} ContactRequestBody */
+/** @typedef {import('../src/types/contact.ts').ContactResponseBody} ContactResponseBody */
+
+/**
+ * Body fields as received. The body is client-controlled JSON, so every value
+ * is unknown until validated.
+ * @typedef {{ [K in keyof ContactRequestBody]?: unknown }} ContactRequestFields
+ */
+
+/**
+ * The part of Vercel's request object this handler reads.
+ * @typedef {object} ContactApiRequest
+ * @property {string | undefined} method
+ * @property {unknown} body Parsed by Vercel according to Content-Type: an object
+ *   for JSON, a string for text/plain, undefined/null when there is no body.
+ */
+
+/**
+ * The part of Vercel's response object (Node's ServerResponse plus helpers)
+ * this handler uses. Node stringifies header values when writing them, so a
+ * boolean header value is sent as "true".
+ * @typedef {object} ContactApiResponse
+ * @property {(name: string, value: string | boolean) => unknown} setHeader
+ * @property {(statusCode: number) => ContactApiResponse} status
+ * @property {(body: ContactResponseBody) => ContactApiResponse} json
+ */
+
+/**
+ * Environment variables read below (all from process.env, so string | undefined).
+ * @typedef {object} ContactEnv
+ * @property {string} [RECAPTCHA_SECRET_KEY] reCAPTCHA v2 secret; requests fail with 400 without it.
+ * @property {string} [EMAIL_HOST] SMTP host.
+ * @property {string} [EMAIL_PORT] SMTP port, default '587'; '465' switches to implicit TLS.
+ * @property {string} [EMAIL_USER] SMTP user; also the fallback sender and recipient.
+ * @property {string} [EMAIL_PASS] SMTP password.
+ * @property {string} [EMAIL_FROM] Sender, default `"Contact Form" <EMAIL_USER>`.
+ * @property {string} [EMAIL_TO] Recipient, default EMAIL_USER.
+ */
+
+/**
+ * Google's documented siteverify reply
+ * (https://developers.google.com/recaptcha/docs/verify).
+ * @typedef {{ success: boolean, challenge_ts?: string, hostname?: string, 'error-codes'?: string[] }} RecaptchaVerifyResponse
+ */
 
 // Escape user-supplied strings before interpolating into the email HTML body.
 // Without this, a submitted message like `<img src=x onerror=...>` would render
 // as live HTML in the recipient's inbox.
+/**
+ * @param {unknown} s
+ * @returns {string}
+ */
 const escapeHtml = (s) =>
   String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -13,8 +66,16 @@ const escapeHtml = (s) =>
     .replace(/'/g, '&#39;');
 
 // Wrap async operations with timeout
+/**
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {number} [ms]
+ * @returns {Promise<Awaited<T>>}
+ */
 const withTimeout = (promise, ms = 8000) => {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timeoutId;
+  /** @type {Promise<never>} */
   const timeoutPromise = new Promise((_, reject) => {
     timeoutId = setTimeout(() => {
       reject(new Error(`Operation timed out after ${ms}ms`));
@@ -28,6 +89,11 @@ const withTimeout = (promise, ms = 8000) => {
 };
 
 // Function to verify reCAPTCHA token
+/**
+ * Resolves true when Google accepts the token; throws otherwise.
+ * @param {unknown} token Client-supplied; only checked for truthiness by the caller.
+ * @returns {Promise<true>}
+ */
 async function verifyRecaptcha(token) {
   try {
     const secretKey = process.env.RECAPTCHA_SECRET_KEY;
@@ -47,7 +113,9 @@ async function verifyRecaptcha(token) {
       5000 // 5 second timeout for reCAPTCHA verification
     );
 
-    const data = await response.json();
+    // Trust boundary: Google's documented reply shape. A malformed reply makes
+    // the property access below throw inside this try, which rejects the token.
+    const data = /** @type {RecaptchaVerifyResponse} */ (await response.json());
     
     if (!data.success) {
       console.error('reCAPTCHA verification failed:', data);
@@ -61,6 +129,13 @@ async function verifyRecaptcha(token) {
   }
 }
 
+/**
+ * POST /api/contact: validates the form, verifies reCAPTCHA, sends the e-mail.
+ * Reads the variables described by {@link ContactEnv}.
+ * @param {ContactApiRequest} req
+ * @param {ContactApiResponse} res
+ * @returns {Promise<ContactApiResponse>}
+ */
 export default async function handler(req, res) {
   // CORS headers for API routes
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -79,8 +154,12 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Extract form data
-    const { name, email, message, captchaToken } = req.body;
+    // Extract form data. Vercel leaves req.body undefined (or null) for a POST
+    // without a body; treat that as an empty form so it gets the 400 below
+    // instead of a TypeError from destructuring (→ 500).
+    /** @type {ContactRequestFields} */
+    const body = typeof req.body === 'object' && req.body !== null ? req.body : {};
+    const { name, email, message, captchaToken } = body;
 
     // Basic validation
     if (!name || !email || !message) {

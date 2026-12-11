@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "lint": "oxlint",
     "preview": "vite preview",
     "image-exporter": "cd tools/image-exporter && npm install --silent && node server.js"
   },
@@ -16,7 +17,6 @@
   "dependencies": {
     "@vercel/analytics": "^2.0.1",
     "nodemailer": "^10.6.6",
-    "prop-types": "^15.8.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-google-recaptcha": "^3.1.0",
@@ -24,14 +24,15 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/react-google-recaptcha": "^2.1.9",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.15.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.2"
   },
   "overrides": {

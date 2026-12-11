@@ -1,0 +1,88 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "jsPlugins": [{ "name": "react-hooks-js", "specifier": "eslint-plugin-react-hooks" }],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-prototype-builtins": "error",
+    "no-redeclare": "error",
+    "no-regex-spaces": "error",
+    "no-unexpected-multiline": "error",
+    "no-useless-assignment": "error",
+    "preserve-caught-error": "error",
+
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+
+    "react/static-components": "off",
+    "react/use-memo": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/incompatible-library": "off",
+    "react/immutability": "off",
+    "react/globals": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/error-boundaries": "off",
+    "react/purity": "off",
+    "react/set-state-in-render": "off",
+
+    "react-hooks-js/static-components": "error",
+    "react-hooks-js/use-memo": "error",
+    "react-hooks-js/preserve-manual-memoization": "error",
+    "react-hooks-js/incompatible-library": "warn",
+    "react-hooks-js/immutability": "error",
+    "react-hooks-js/globals": "error",
+    "react-hooks-js/refs": "error",
+    "react-hooks-js/set-state-in-effect": "error",
+    "react-hooks-js/error-boundaries": "error",
+    "react-hooks-js/purity": "error",
+    "react-hooks-js/set-state-in-render": "error",
+    "react-hooks-js/unsupported-syntax": "warn",
+    "react-hooks-js/config": "error",
+    "react-hooks-js/gating": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.{ts,tsx}"],
+      "env": { "browser": true },
+      "rules": {
+        "no-unused-vars": ["error", { "varsIgnorePattern": "^[A-Z_]" }]
+      }
+    },
+    {
+      "files": [
+        "api/**/*.js",
+        "vite.config.ts",
+        "imageOptimizer.cjs",
+        "tools/cap-webp-size.cjs",
+        "tools/image-exporter/server.js"
+      ],
+      "env": { "node": true },
+      "rules": {
+        "no-unused-vars": ["error", { "varsIgnorePattern": "^[A-Z_]", "argsIgnorePattern": "^_" }]
+      }
+    },
+    {
+      "files": ["tools/image-exporter/public/**/*.js"],
+      "env": { "browser": true },
+      "globals": { "Sortable": "readonly" },
+      "rules": {
+        "no-unused-vars": ["error", { "varsIgnorePattern": "^[A-Z_]", "argsIgnorePattern": "^_" }],
+        "no-empty": ["error", { "allowEmptyCatch": true }]
+      }
+    },
+    {
+      "files": ["**/*.{js,jsx,cjs,mjs}"],
+      "rules": {
+        "no-undef": "error"
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "tools/image-exporter/node_modules"]
+}

@@ -399,7 +399,7 @@
 
   function askOverwrite(collisions) {
     return new Promise((resolve) => {
-      confirmBody.innerHTML = `<p>The following file${collisions.length === 1 ? '' : 's'} already exist in the output folder:</p><ul>${collisions.map(n => `<li>${escape(n)}</li>`).join('')}</ul><p>Overwrite them, or pick a different batch name?</p>`;
+      confirmBody.innerHTML = `<p>The following file${collisions.length === 1 ? '' : 's'} already exist in the output folder:</p><ul>${collisions.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul><p>Overwrite them, or pick a different batch name?</p>`;
       confirmModal.classList.remove('hidden');
       const cleanup = () => {
         confirmModal.classList.add('hidden');
@@ -416,10 +416,10 @@
   function showResult({ written = [], failed = [], outputPath = '' }) {
     const lines = [];
     if (written.length) {
-      lines.push(`<p class="ok">Wrote ${written.length} image${written.length === 1 ? '' : 's'} to:</p><p><code>${escape(outputPath)}</code></p><ul class="ok">${written.map(n => `<li>${escape(n)}</li>`).join('')}</ul>`);
+      lines.push(`<p class="ok">Wrote ${written.length} image${written.length === 1 ? '' : 's'} to:</p><p><code>${escapeHtml(outputPath)}</code></p><ul class="ok">${written.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>`);
     }
     if (failed.length) {
-      lines.push(`<p class="err">${failed.length} failed:</p><ul class="err">${failed.map(f => `<li>${escape(f.name)} — ${escape(f.reason)}</li>`).join('')}</ul>`);
+      lines.push(`<p class="err">${failed.length} failed:</p><ul class="err">${failed.map(f => `<li>${escapeHtml(f.name)} — ${escapeHtml(f.reason)}</li>`).join('')}</ul>`);
     }
     if (!written.length && !failed.length) lines.push('<p>Nothing happened.</p>');
     resultBody.innerHTML = lines.join('');
@@ -428,7 +428,7 @@
   }
   resultClose.addEventListener('click', () => resultModal.classList.add('hidden'));
 
-  function escape(s) {
+  function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
   }
   function showBusy(msg) { busyLabel.textContent = msg; busy.classList.remove('hidden'); }
