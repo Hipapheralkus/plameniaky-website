@@ -17,12 +17,45 @@ interface Donor {
 
 interface Partner {
   id: number;
+  /** Organisation name: the logo's alt text and the label of its link. Not shown on the page. */
+  name: string;
   logo: string;
   url: string;
-  // Rendered below but not filled in for any partner yet (logos get no alt text).
-  name?: string;
+}
+
+interface LogoCardProps {
+  name: string;
+  logo: string;
+  url: string;
+  /** Text under the logo; without it the card shows only the logo. */
   description?: ReactNode;
 }
+
+/** Linked logo card used for both donors and partners. */
+const LogoCard = ({ name, logo, url, description }: LogoCardProps) => (
+  <div className="partner-card">
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="partner-logo aspect-16-9"
+      // The logo image loads only when scrolled into view, so the link
+      // carries the name itself for screen readers.
+      aria-label={name}
+    >
+      <LazyImage src={logo} alt={name} />
+    </a>
+    {/* Logo-only cards keep the empty strip for the same card shape. */}
+    <div className="partner-info">
+      {description !== undefined && (
+        <>
+          <h5>{name}</h5>
+          <p>{description}</p>
+        </>
+      )}
+    </div>
+  </div>
+);
 
 const ONas = () => {
   // 🔹 TÍM
@@ -134,26 +167,31 @@ const ONas = () => {
 
     {
       id: 2,   
+      name: 'CirKusKus',
       logo: '/images/ckk.webp',
       url: 'https://www.cirkuskus.sk/'
     },
      {
       id: 3,   
+      name: 'Trapiti',
       logo: '/images/logo/trapiti_logo.webp',
       url: 'https://www.trapiti.eu/'
     },
          {
       id: 4,   
+      name: 'Kaukliar',
       logo: '/images/logo/kaukliar_logo.webp',
       url: 'https://www.kaukliar.sk/'
     },
              {
       id: 5,   
+      name: 'Divadelný svet',
       logo: '/images/logo/divadelny_svet_logo.webp',
       url: 'https://www.divadelnysvet.com/'
     },
         {
       id: 1,   
+      name: 'Edukos',
       logo: '/images/logo/edukos_logo.webp',
       url: 'https://www.edukos.sk/'
     },
@@ -204,20 +242,7 @@ const ONas = () => {
       <Section title="Donori" width="wide">
         <Grid type="fluid" minWidth="220px" gap="medium" centered>
           {donors.map(donor => (
-            <div className="partner-card" key={donor.id}>
-              <a
-                href={donor.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="partner-logo aspect-16-9"
-              >
-                <LazyImage src={donor.logo} alt={donor.name} />
-              </a>
-              <div className="partner-info">
-                <h5>{donor.name}</h5>
-                <p>{donor.description}</p>
-              </div>
-            </div>
+            <LogoCard key={donor.id} name={donor.name} logo={donor.logo} url={donor.url} description={donor.description} />
           ))}
         </Grid>
       </Section>
@@ -226,20 +251,7 @@ const ONas = () => {
       <Section title="Partneri" width="wide">
         <Grid type="fluid" minWidth="220px" gap="medium" centered>
           {partners.map(partner => (
-            <div className="partner-card" key={partner.id}>
-              <a
-                href={partner.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="partner-logo aspect-16-9"
-              >
-                <LazyImage src={partner.logo} alt={partner.name} />
-              </a>
-              <div className="partner-info">
-                <h5>{partner.name}</h5>
-                <p>{partner.description}</p>
-              </div>
-            </div>
+            <LogoCard key={partner.id} name={partner.name} logo={partner.logo} url={partner.url} />
           ))}
         </Grid>
       </Section>

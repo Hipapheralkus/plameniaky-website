@@ -1,8 +1,12 @@
 // @ts-check
-// api/contact.js - Optimized Vercel Serverless Function with timeout handling
+// api/contact.js - Vercel serverless function behind the contact form on /kontakt.
 //
 // Stays plain JavaScript on purpose: Vercel serves it as-is. Types are checked
 // from the JSDoc below by `tsc -b` (tsconfig.api.json).
+//
+// Only the site's own pages call this endpoint (same origin), so it sends no
+// CORS headers: browsers then refuse to let other sites send it JSON or read
+// its replies.
 import nodemailer from 'nodemailer';
 
 /** @typedef {import('../src/types/contact.ts').ContactRequestBody} ContactRequestBody */
@@ -24,10 +28,9 @@ import nodemailer from 'nodemailer';
 
 /**
  * The part of Vercel's response object (Node's ServerResponse plus helpers)
- * this handler uses. Node stringifies header values when writing them, so a
- * boolean header value is sent as "true".
+ * this handler uses.
  * @typedef {object} ContactApiResponse
- * @property {(name: string, value: string | boolean) => unknown} setHeader
+ * @property {(name: string, value: string) => unknown} setHeader
  * @property {(statusCode: number) => ContactApiResponse} status
  * @property {(body: ContactResponseBody) => ContactApiResponse} json
  */
@@ -50,15 +53,43 @@ import nodemailer from 'nodemailer';
  * @typedef {{ success: boolean, challenge_ts?: string, hostname?: string, 'error-codes'?: string[] }} RecaptchaVerifyResponse
  */
 
+// Field limits. The form (src/pages/Kontakt.tsx) sets the same maxLength values,
+// so a visitor never reaches them by typing.
+const MAX_NAME_LENGTH = 100;
+const MAX_EMAIL_LENGTH = 254; // longest address SMTP allows (RFC 5321)
+const MAX_MESSAGE_LENGTH = 5000;
+const MAX_CAPTCHA_TOKEN_LENGTH = 4096; // real tokens are well under 2 KB
+
+// Same check as the form. It rejects whitespace anywhere, CR and LF included.
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Control characters (Unicode category Cc, CR and LF included). The name goes
+// into the Subject and Reply-To headers, so it must be a single plain line.
+const CONTROL_CHARS = /\p{Cc}/u;
+
+// The form shows these to the visitor, so they are in Slovak.
+const MESSAGES = {
+  methodNotAllowed: 'Metóda nie je povolená.',
+  required: 'Prosím vyplňte všetky povinné polia.',
+  nameTooLong: `Meno môže mať najviac ${MAX_NAME_LENGTH} znakov.`,
+  nameInvalid: 'Meno obsahuje nepovolené znaky.',
+  emailInvalid: 'Prosím zadajte platný email.',
+  messageTooLong: `Správa môže mať najviac ${MAX_MESSAGE_LENGTH} znakov.`,
+  captchaMissing: 'Chýba overenie reCAPTCHA. Skúste to prosím znova.',
+  captchaFailed: 'Overenie reCAPTCHA zlyhalo. Skúste to prosím znova.',
+  sent: 'Správa bola odoslaná.',
+  sendFailed: 'Správu sa nepodarilo odoslať. Skúste to prosím neskôr alebo nám napíšte na info@plameniaky.sk.',
+  serverError: 'Nastala chyba servera. Skúste to prosím neskôr.',
+};
+
 // Escape user-supplied strings before interpolating into the email HTML body.
 // Without this, a submitted message like `<img src=x onerror=...>` would render
 // as live HTML in the recipient's inbox.
 /**
- * @param {unknown} s
+ * @param {string} s
  * @returns {string}
  */
 const escapeHtml = (s) =>
-  String(s ?? '')
+  s
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -88,10 +119,34 @@ const withTimeout = (promise, ms = 8000) => {
   ]).finally(() => clearTimeout(timeoutId));
 };
 
-// Function to verify reCAPTCHA token
+/**
+ * Checks the submitted fields and returns them trimmed, or the message for the
+ * first problem found. Anything that is not a string counts as missing.
+ * @param {ContactRequestFields} body
+ * @returns {{ ok: true, fields: ContactRequestBody } | { ok: false, message: string }}
+ */
+function validate(body) {
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  const message = typeof body.message === 'string' ? body.message.trim() : '';
+  const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : '';
+
+  if (!name || !email || !message) return { ok: false, message: MESSAGES.required };
+  if (name.length > MAX_NAME_LENGTH) return { ok: false, message: MESSAGES.nameTooLong };
+  if (CONTROL_CHARS.test(name)) return { ok: false, message: MESSAGES.nameInvalid };
+  if (email.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(email)) {
+    return { ok: false, message: MESSAGES.emailInvalid };
+  }
+  if (message.length > MAX_MESSAGE_LENGTH) return { ok: false, message: MESSAGES.messageTooLong };
+  if (!captchaToken || captchaToken.length > MAX_CAPTCHA_TOKEN_LENGTH) {
+    return { ok: false, message: MESSAGES.captchaMissing };
+  }
+  return { ok: true, fields: { name, email, message, captchaToken } };
+}
+
 /**
  * Resolves true when Google accepts the token; throws otherwise.
- * @param {unknown} token Client-supplied; only checked for truthiness by the caller.
+ * @param {string} token
  * @returns {Promise<true>}
  */
 async function verifyRecaptcha(token) {
@@ -103,25 +158,24 @@ async function verifyRecaptcha(token) {
     }
 
     const response = await withTimeout(
-      fetch(`https://www.google.com/recaptcha/api/siteverify`, {
+      // URLSearchParams encodes both values and sets the form Content-Type, so
+      // a crafted token cannot add parameters of its own.
+      fetch('https://www.google.com/recaptcha/api/siteverify', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
-        body: `secret=${secretKey}&response=${token}`,
-      }), 
+        body: new URLSearchParams({ secret: secretKey, response: token }),
+      }),
       5000 // 5 second timeout for reCAPTCHA verification
     );
 
     // Trust boundary: Google's documented reply shape. A malformed reply makes
     // the property access below throw inside this try, which rejects the token.
     const data = /** @type {RecaptchaVerifyResponse} */ (await response.json());
-    
+
     if (!data.success) {
       console.error('reCAPTCHA verification failed:', data);
       throw new Error(`reCAPTCHA verification failed: ${data['error-codes']?.join(', ') || 'Unknown error'}`);
     }
-    
+
     return true;
   } catch (error) {
     console.error('reCAPTCHA verification error:', error);
@@ -134,61 +188,40 @@ async function verifyRecaptcha(token) {
  * Reads the variables described by {@link ContactEnv}.
  * @param {ContactApiRequest} req
  * @param {ContactApiResponse} res
- * @returns {Promise<ContactApiResponse>}
+ * @returns {Promise<void>}
  */
 export default async function handler(req, res) {
-  // CORS headers for API routes
-  res.setHeader('Access-Control-Allow-Credentials', true);
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type, Accept');
+  // Every reply is specific to one submission; never cache it.
+  res.setHeader('Cache-Control', 'no-store');
 
-  // Handle OPTIONS method for CORS preflight
-  if (req.method === 'OPTIONS') {
-    return res.status(200).json({ success: true });
-  }
-
-  // Only allow POST requests for actual form submission
   if (req.method !== 'POST') {
-    return res.status(405).json({ success: false, message: 'Method not allowed' });
+    res.setHeader('Allow', 'POST');
+    res.status(405).json({ success: false, message: MESSAGES.methodNotAllowed });
+    return;
   }
 
   try {
-    // Extract form data. Vercel leaves req.body undefined (or null) for a POST
-    // without a body; treat that as an empty form so it gets the 400 below
-    // instead of a TypeError from destructuring (→ 500).
+    // Vercel leaves req.body undefined (or null) for a POST without a body,
+    // and a string for text/plain; all of those count as an empty form.
     /** @type {ContactRequestFields} */
     const body = typeof req.body === 'object' && req.body !== null ? req.body : {};
-    const { name, email, message, captchaToken } = body;
-
-    // Basic validation
-    if (!name || !email || !message) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'All fields are required' 
-      });
+    const result = validate(body);
+    if (!result.ok) {
+      res.status(400).json({ success: false, message: result.message });
+      return;
     }
+    const { name, email, message, captchaToken } = result.fields;
 
-    if (!captchaToken) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'reCAPTCHA verification required' 
-      });
-    }
-
-    // Verify reCAPTCHA token
     try {
       await verifyRecaptcha(captchaToken);
     } catch (captchaError) {
       console.error('Failed reCAPTCHA verification:', captchaError);
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Failed to verify reCAPTCHA. Please try again.' 
-      });
+      res.status(400).json({ success: false, message: MESSAGES.captchaFailed });
+      return;
     }
 
     // Configure email transport
-    const port = parseInt(process.env.EMAIL_PORT || '587');
+    const port = parseInt(process.env.EMAIL_PORT || '587', 10);
     const transporter = nodemailer.createTransport({
       host: process.env.EMAIL_HOST,
       port: port,
@@ -207,6 +240,9 @@ export default async function handler(req, res) {
     const mailOptions = {
       from: process.env.EMAIL_FROM || `"Contact Form" <${process.env.EMAIL_USER}>`,
       to: process.env.EMAIL_TO || process.env.EMAIL_USER,
+      // "Reply" in the mail client answers the visitor directly. Both values
+      // passed validation, and nodemailer encodes the name for the header.
+      replyTo: { name, address: email },
       subject: `Nová správa z webstránky od ${name}`,
       text: `
 Meno: ${name}
@@ -234,28 +270,15 @@ ${message}
         transporter.sendMail(mailOptions),
         7000 // 7 second timeout for email sending
       );
-      
+
       console.log('Email sent successfully');
-      return res.status(200).json({ 
-        success: true, 
-        message: 'Email sent successfully' 
-      });
+      res.status(200).json({ success: true, message: MESSAGES.sent });
     } catch (emailError) {
       console.error('Error sending email:', emailError);
-      
-      // Return a simplified error response
-      return res.status(500).json({ 
-        success: false, 
-        message: 'Failed to send email. Please try again later.'
-      });
+      res.status(500).json({ success: false, message: MESSAGES.sendFailed });
     }
   } catch (error) {
     console.error('Unexpected error in contact API:', error);
-    
-    // Return a generic error
-    return res.status(500).json({ 
-      success: false, 
-      message: 'A server error occurred. Please try again later.'
-    });
+    res.status(500).json({ success: false, message: MESSAGES.serverError });
   }
 }

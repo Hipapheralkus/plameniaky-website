@@ -3,11 +3,8 @@ import './../styles/loading.css'; // Ensure CSS is imported
 
 interface LazyImageProps {
   src: string;
-  /**
-   * Deliberately required but may be undefined: some content entries have no
-   * name to use (e.g. the partner logos on O nás), and then no alt is rendered.
-   */
-  alt: string | undefined;
+  /** Required: every image on the site has a name or description to use. */
+  alt: string;
   className?: string;
   width?: string;
   height?: string;

@@ -26,7 +26,8 @@ const Card = ({
     <div className={`card ${className}`}>
       {image && (
         <div className="card-img">
-          <LazyImage src={image} alt={imageAlt || title} />
+          {/* Without imageAlt or title the image is decorative: alt="" tells screen readers to skip it. */}
+          <LazyImage src={image} alt={imageAlt || title || ''} />
         </div>
       )}
       <div className="card-body">

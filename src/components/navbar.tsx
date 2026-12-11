@@ -1,7 +1,7 @@
 // src/components/navbar.tsx
 // Updated navbar.jsx with improved menu icon structure
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import './navbar.css';
 
 const Navbar = () => {
@@ -84,22 +84,23 @@ const Navbar = () => {
 
         <ul className={isOpen ? 'nav-menu active' : 'nav-menu'}>
           <li className="nav-item">
-            <Link to="/" className={`nav-link ${location.pathname === '/' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/" end className="nav-link" onClick={closeMobileMenu}>
               Domov
-            </Link>
+            </NavLink>
           </li>
           {/* --- Ponuka Dropdown --- */}
           <li className="nav-item dropdown">
-            <Link
+            {/* No `end`: stays active on every /ponuka/... page, which also expands the submenu on mobile. */}
+            <NavLink
               to="/ponuka"
-              className={`nav-link ${location.pathname.startsWith('/ponuka') ? 'active' : ''}`}
+              className="nav-link"
               onClick={() => {
                 if (location.pathname === '/ponuka') closeMobileMenu();
               }}
               aria-haspopup="true"
             >
-              Ponuka <i className="fas fa-caret-down dropdown-caret"></i>
-            </Link>
+              Ponuka <i className="fas fa-caret-down dropdown-caret" aria-hidden="true"></i>
+            </NavLink>
             <ul className="dropdown-menu">
               <li><Link to="/ponuka/vzdelavanie-cirkus" onClick={closeMobileMenu}>Vzdelávanie v novom cirkuse</Link></li>
               <li><Link to="/ponuka/vzdelavanie-hudba" onClick={closeMobileMenu}>Vzdelávanie v hudbe</Link></li>
@@ -110,34 +111,34 @@ const Navbar = () => {
             </ul>
           </li>
           <li className="nav-item">
-            <Link to="/cirkus-spaja-svety" className={`nav-link ${location.pathname === '/CirkusSpajaSvety' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/cirkus-spaja-svety" end className="nav-link" onClick={closeMobileMenu}>
               Cirkus spája svety
-            </Link>
+            </NavLink>
           </li>
           <li className="nav-item">
-            <Link to="/tabor" className={`nav-link ${location.pathname === '/tabor' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/tabor" end className="nav-link" onClick={closeMobileMenu}>
               Tábor
-            </Link>
+            </NavLink>
           </li>
           <li className="nav-item">
-            <Link to="/o-nas" className={`nav-link ${location.pathname === '/o-nas' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/o-nas" end className="nav-link" onClick={closeMobileMenu}>
               O nás
-            </Link>
+            </NavLink>
           </li>
           <li className="nav-item">
-            <Link to="/co-nas-caka" className={`nav-link ${location.pathname === '/co-nas-caka' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/co-nas-caka" end className="nav-link" onClick={closeMobileMenu}>
               Čo nás čaká
-            </Link>
+            </NavLink>
           </li>
           <li className="nav-item">
-            <Link to="/co-mame-za-sebou" className={`nav-link ${location.pathname === '/co-mame-za-sebou' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/co-mame-za-sebou" end className="nav-link" onClick={closeMobileMenu}>
               Čo máme za sebou
-            </Link>
+            </NavLink>
           </li>
           <li className="nav-item">
-            <Link to="/kontakt" className={`nav-link ${location.pathname === '/kontakt' ? 'active' : ''}`} onClick={closeMobileMenu}>
+            <NavLink to="/kontakt" end className="nav-link" onClick={closeMobileMenu}>
               Kontakt
-            </Link>
+            </NavLink>
           </li>
         </ul>
       </div>

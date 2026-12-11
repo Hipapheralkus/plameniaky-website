@@ -5,7 +5,7 @@ import { useFormStatus } from 'react-dom';
 import PageLayout from '../components/PageLayout';
 import Section from '../components/Section';
 import ReCAPTCHA from "react-google-recaptcha";
-import type { ContactRequestBody, ContactResponseBody } from '../types/contact';
+import { CONTACT_FIELD_MAX_LENGTH, type ContactRequestBody, type ContactResponseBody } from '../types/contact';
 import './kontakt.css'; // Ensure lowercase 'k'
 
 interface ContactFormState {
@@ -27,7 +27,7 @@ const SUBMIT_TIMEOUT_MS = 10000;
 function isContactResponseBody(value: unknown): value is ContactResponseBody {
   if (typeof value !== 'object' || value === null) return false;
   if (!('success' in value) || typeof value.success !== 'boolean') return false;
-  return !('message' in value) || typeof value.message === 'string';
+  return 'message' in value && typeof value.message === 'string';
 }
 
 const Kontakt = () => {
@@ -166,6 +166,8 @@ const Kontakt = () => {
                   id="name"
                   label="Meno"
                   type="text"
+                  autoComplete="name"
+                  maxLength={CONTACT_FIELD_MAX_LENGTH.name}
                   required
                   defaultValue=""
                 />
@@ -173,6 +175,8 @@ const Kontakt = () => {
                   id="email"
                   label="Email"
                   type="email"
+                  autoComplete="email"
+                  maxLength={CONTACT_FIELD_MAX_LENGTH.email}
                   required
                   defaultValue=""
                 />
@@ -180,6 +184,7 @@ const Kontakt = () => {
                   id="message"
                   label="Správa"
                   textarea
+                  maxLength={CONTACT_FIELD_MAX_LENGTH.message}
                   required
                   defaultValue=""
                 />
@@ -209,19 +214,22 @@ interface ContactFieldProps {
   textarea?: boolean;
   required?: boolean;
   defaultValue?: string;
+  /** Browser autofill hint, e.g. "name" or "email". */
+  autoComplete?: string;
+  maxLength?: number;
 }
 
 /** Attributes shared by the <input> and <textarea> variants. */
 type ContactFieldControlProps = Pick<
   InputHTMLAttributes<HTMLInputElement>,
-  'id' | 'name' | 'defaultValue' | 'required' | 'aria-required' | 'disabled'
+  'id' | 'name' | 'defaultValue' | 'required' | 'aria-required' | 'disabled' | 'autoComplete' | 'maxLength'
 >;
 
 /**
  * Form field that auto-disables itself while the parent form is pending —
  * useFormStatus reads the surrounding <form action> state.
  */
-const ContactField = ({ id, label, type = 'text', textarea, required, defaultValue }: ContactFieldProps) => {
+const ContactField = ({ id, label, type = 'text', textarea, required, defaultValue, autoComplete, maxLength }: ContactFieldProps) => {
   const { pending } = useFormStatus();
   const groupClass = textarea ? 'form-group form-group-full' : 'form-group';
   const commonProps: ContactFieldControlProps = {
@@ -231,6 +239,8 @@ const ContactField = ({ id, label, type = 'text', textarea, required, defaultVal
     required,
     'aria-required': required ? 'true' : undefined,
     disabled: pending,
+    autoComplete,
+    maxLength,
   };
   return (
     <div className={groupClass}>
